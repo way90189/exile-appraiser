@@ -1,6 +1,6 @@
 {
   "name": "exile-appraiser",
-  "version": "0.9.6",
+  "version": "0.9.6-Fork.0.0.1",
   "private": true,
   "description": "Path of Exile 查價工具(繁中/英文客戶端,國際服與台服;PoE1 + PoE2)",
   "license": "MIT",
@@ -15,6 +15,7 @@
   ],
   "scripts": {
     "verify-data": "node scripts/verify-data-manifest.mjs",
+    "update-hot-bases": "node scripts/update-hot-bases.mjs",
     "sync-data": "node scripts/sync-data-from-apt.mjs",
     "make-index-files": "node scripts/make-index-files.mjs",
     "build-icons": "node scripts/build-icons.mjs",

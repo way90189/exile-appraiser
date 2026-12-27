@@ -105,6 +105,13 @@ async function boot () {
   // 第 24 步:PoE2 查價元件(通貨價格區、結果列換算價、ExtractionValue…)讀 renderer 的 poe.ninja 價格表
   // (getter:第一次用到才建立 usePoeninja,不改變它的建立時機)
   Poe2.setPriceSource(createPoe2PriceSource(() => usePoeninja()))
+  // fork: 啟動時僅讀本機已存的 PoE 2 熱門基底檔（不發網路請求），並監聽手動更新後的熱套用廣播
+  void Host.hotBasesLoad().then((saved) => {
+    if (saved) Poe2.setHotBasesOverride(saved)
+  })
+  Host.onHotBasesUpdated((data) => {
+    Poe2.setHotBasesOverride(data)
+  })
   // 2026-10-15:PoE2 查價結果懸停浮窗的繁中資料在資料載好後閒置時預先載入(原本第一次查價才背景載入 → 第一次全英文);
   // 換遊戲 / 客戶端語言(新的資料來源)/ 伺服器 / 介面語言 / 浮窗設定時重看,不符條件或已載好是 no-op
   // 2026-10-15:PoE1 查價結果懸停浮窗也繁中化(poe1 display-zh.ts):注入設定與資料來源,預載同 PoE2

@@ -31,4 +31,7 @@ export const conforms: {
   poe2TradeSession: typeof decl.poe2TradeSession
   // 2026-11-30 懸浮選單物價追蹤
   itemByRef: typeof decl.itemByRef
+  // fork: PoE2 熱門基底執行期覆寫與狀態查詢
+  setHotBasesOverride: typeof decl.setHotBasesOverride
+  getHotBasesInfo: typeof decl.getHotBasesInfo
 } = real

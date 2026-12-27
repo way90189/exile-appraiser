@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HostApi, HostFetchInit, HostConfigForMain, HotkeyRegistration, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, GamepadRecordEvent, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GuideAction, GuideLogRequest, TimerAction, FilterSyncView } from '@ipc/types'
+import type { HostApi, HostFetchInit, HostConfigForMain, HotkeyRegistration, ItemTextEvent, FocusChangeEvent, TrackAreaOpts, WindowMode, GameId, UpdaterInfo, SettingsTabId, LegacySettingsTabId, ConfigChangedEvent, OcrRegionPickTarget, RevealScanEvent, RuneshapeScanEvent, RuneshapeUiState, StashCursorEvent, StashScanEvent, ScanMaskReport, LogEntry, GamepadRecordEvent, OverlayContentState, RegexBookmarkRunEvent, RegexPasteRequest, RegexShareRequest, PerfRendererReport, PerfStateEvent, GameAreaEvent, GuideAction, GuideLogRequest, TimerAction, FilterSyncView, HotBasesData, HotBasesProgress } from '@ipc/types'
 import type { GuideLogEvent } from '../../core/src/campaign/todo'
 
 function subscribe<T> (channel: string, cb: (e: T) => void): () => void {
@@ -138,7 +138,13 @@ const api: HostApi = {
   perfOpenFile: () => ipcRenderer.invoke('perf-open-file'),
   // B8:renderer 指標(只有效能診斷開著才送)與開關事件
   perfRenderer: (r: PerfRendererReport) => { ipcRenderer.send('perf-renderer', r) },
-  onPerfState: (cb: (e: PerfStateEvent) => void) => subscribe('perf-state', cb)
+  onPerfState: (cb: (e: PerfStateEvent) => void) => subscribe('perf-state', cb),
+  // fork: PoE 2 熱門基底（僅手動觸發更新、讀取本機快取）
+  hotBasesLoad: () => ipcRenderer.invoke('hot-bases-load'),
+  hotBasesUpdate: (league: string) => ipcRenderer.invoke('hot-bases-update', league),
+  hotBasesCancel: () => ipcRenderer.invoke('hot-bases-cancel'),
+  onHotBasesProgress: (cb: (p: HotBasesProgress) => void) => subscribe('hot-bases-progress', cb),
+  onHotBasesUpdated: (cb: (data: HotBasesData) => void) => subscribe('hot-bases-updated', cb)
 }
 
 contextBridge.exposeInMainWorld('host', api)

@@ -822,7 +822,13 @@ function parseFoil(section: string[], item: ParsedItem) {
 
 function parseUnidentified(section: string[], item: ParsedItem) {
   performance.mark("parseUnidentified");
-  const match = section[0].match(_$.UNIDENTIFIED);
+  // fork fix: PoE 2 繁中客戶端帶階級未鑑定使用全形括號「未鑑定（階級 2）」，正規化後再比對
+  const normalized = section[0]
+    .trim()
+    .replace(/（/g, "(")
+    .replace(/）/g, ")")
+    .replace(/：/g, " ");
+  const match = normalized.match(_$.UNIDENTIFIED);
   if (match) {
     item.isUnidentified = true;
     if (match.groups!.tier) {

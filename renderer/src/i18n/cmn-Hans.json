@@ -1941,6 +1941,21 @@
       "peek": { "waypoint": "有传送点", "boss": "头目" },
       "show_area_level": "显示区域等级(PoE2 第 1–4 章另有建议等级)"
     },
-    "overlay_resize": "拖动缩放(双击还原)"
+    "overlay_resize": "拖动缩放(双击还原)",
+    "hot_bases": {
+      "title": "PoE 2 热门基底（魔法装／传奇底材）",
+      "status": "目前清单",
+      "source_builtin": "内建",
+      "source_user": "已手动更新",
+      "counts": "传奇底材 {unique} 种 · 物等 ≥ {ilvl} 热门基底 {high} 种",
+      "updated_at": "更新时间：{time}（汇率 1 神圣 ≈ {rate} 崇高）",
+      "action": "手动更新",
+      "update_btn": "手动更新热门基底",
+      "updating": "更新中…",
+      "starting": "准备连接国际服市集与 poe.ninja…",
+      "cancelled": "已取消更新",
+      "target_league": "来源：国际服 {league}",
+      "note": "仅在手动点击时触发（绝不自动更新）。依国际服 pathofexile.com 即刻购买（按账号折叠）与 poe.ninja 汇率重新抓取，因需配合官方限流完整执行约 2–4 分钟，完成后立即生效并保存于本机设置文件夹。"
+    }
   }
 }

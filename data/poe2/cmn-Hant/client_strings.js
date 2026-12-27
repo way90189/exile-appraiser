@@ -178,5 +178,5 @@ export default {
   // [Manual]
   LOG_ZONE_GEN: /^Generating level (?<area_level>\d+) area "(?<zone>.*)" with seed (?<seed>\d+)$/,
   REQUIRES_LINE: /^需求: \s*(?:等級[^\d,]*(?<level>\d+))?\D*(?:(?<str>\d+)[^\d,]*(力量|力量))?\D*(?:(?<dex>\d+)[^\d,]*(敏捷|敏捷))?\D*(?:(?<int>\d+)[^\d,]*(智慧|智慧))?$/,
-  UNIDENTIFIED: /^未鑑定(?:\s*\(階級\s*(?<tier>\d+)\))?$/,
+  UNIDENTIFIED: /^未鑑定(?:\s*[（(]階級\s*(?<tier>\d+)[）)])?$/,
 }

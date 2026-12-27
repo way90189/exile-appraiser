@@ -111,12 +111,44 @@
       </label>
     </div>
   </section>
+
+  <section v-if="showHotBases" class="card" data-setting="hot-bases-section">
+    <span class="label">{{ t('ppz.hot_bases.title') }}</span>
+    <div class="srow">
+      <span class="k">{{ t('ppz.hot_bases.status') }}</span>
+      <div class="ctl hot-bases-meta">
+        <span>{{ hotBasesInfo.league }}</span>
+        <span class="chip">{{ hotBasesInfo.source === 'user' ? t('ppz.hot_bases.source_user') : t('ppz.hot_bases.source_builtin') }}</span>
+        <span class="hot-bases-counts">{{ t('ppz.hot_bases.counts', { unique: hotBasesInfo.anyIlvlCount, high: hotBasesInfo.highIlvlCount, ilvl: hotBasesInfo.minHighIlvl }) }}</span>
+      </div>
+      <span class="note">
+        {{ t('ppz.hot_bases.updated_at', { time: hotBasesUpdatedLabel, rate: hotBasesInfo.exaltedPerDivine }) }}
+      </span>
+    </div>
+    <div class="srow">
+      <span class="k">{{ t('ppz.hot_bases.action') }}</span>
+      <div class="ctl">
+        <button class="btn sm" :disabled="!canUpdateHotBases || hotBasesRunning" data-action="hot-bases-update" @click="runHotBasesUpdate">
+          {{ hotBasesRunning ? t('ppz.hot_bases.updating') : t('ppz.hot_bases.update_btn') }}
+        </button>
+        <button v-if="hotBasesRunning" class="btn ghost sm" data-action="hot-bases-cancel" @click="cancelHotBasesUpdate">
+          {{ t('Cancel') }}
+        </button>
+        <span class="hot-bases-league-hint">{{ t('ppz.hot_bases.target_league', { league: targetHotBasesLeague }) }}</span>
+      </div>
+      <span v-if="hotBasesProgressText" class="note" data-setting="hot-bases-progress">{{ hotBasesProgressText }}</span>
+      <span v-if="hotBasesError" class="err" data-setting="hot-bases-error">{{ hotBasesError }}</span>
+      <span class="note">{{ t('ppz.hot_bases.note') }}</span>
+    </div>
+  </section>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AppConfig } from '@/web/Config'
+import { Host } from '@/web/background/IPC'
+import * as Poe2 from '@poe2-entry'
 import { CURRENCY_VOLUME_OPTIONS, HOVER_OPTIONS, hasCurrencyVolume, hasDefaultCurrency, hasItemHover } from './price-check-options'
 import HelpTip from '../HelpTip.vue'
 import RateBoxes from '../../overlay/RateBoxes.vue'
@@ -126,11 +158,81 @@ import { poe1CurrencySetting, rememberPoe1 } from '../../price-panel/online-filt
 import { RELATED_SCALE_DEFAULT, RELATED_SCALE_MAX, RELATED_SCALE_MIN } from '../../related-items-scale'
 import { normPoe2TradeWeb } from '@exile-appraiser/core/realm'
 
+const DEFAULT_INTL_POE2_LEAGUE = 'Conquerors of Wraeclast'
+
 export default defineComponent({
   components: { HelpTip, PageHotkeys, RateBoxes },
   setup () {
     const { t } = useI18n()
     const config = AppConfig()
+    const hotBasesInfo = ref(Poe2.getHotBasesInfo())
+    const hotBasesRunning = ref(false)
+    const hotBasesProgressText = ref('')
+    const hotBasesError = ref('')
+
+    const targetHotBasesLeague = computed(() => {
+      const configured = config.leagueBy.poe2?.intl?.trim()
+      return configured || DEFAULT_INTL_POE2_LEAGUE
+    })
+
+    const hotBasesUpdatedLabel = computed(() => {
+      const raw = hotBasesInfo.value.updatedAt
+      const d = new Date(raw)
+      return Number.isNaN(d.getTime()) ? raw : d.toLocaleString()
+    })
+
+    let stopProgress: (() => void) | null = null
+    let stopUpdated: (() => void) | null = null
+    onMounted(() => {
+      hotBasesInfo.value = Poe2.getHotBasesInfo()
+      stopProgress = Host.onHotBasesProgress((p) => {
+        hotBasesRunning.value = p.running
+        if (p.error) {
+          hotBasesError.value = p.error
+          hotBasesProgressText.value = ''
+        } else if (p.message) {
+          hotBasesError.value = ''
+          hotBasesProgressText.value = p.step > 0 ? `[${p.step}/${p.totalSteps}] ${p.message}` : p.message
+        }
+      })
+      stopUpdated = Host.onHotBasesUpdated((data) => {
+        Poe2.setHotBasesOverride(data)
+        hotBasesInfo.value = Poe2.getHotBasesInfo()
+      })
+    })
+    onBeforeUnmount(() => {
+      stopProgress?.()
+      stopUpdated?.()
+    })
+
+    async function runHotBasesUpdate () {
+      if (hotBasesRunning.value || !Host.canUpdateHotBases) return
+      hotBasesRunning.value = true
+      hotBasesError.value = ''
+      hotBasesProgressText.value = t('ppz.hot_bases.starting')
+      try {
+        const res = await Host.hotBasesUpdate(targetHotBasesLeague.value)
+        if (res.ok && res.data) {
+          Poe2.setHotBasesOverride(res.data)
+          hotBasesInfo.value = Poe2.getHotBasesInfo()
+        } else if (res.cancelled) {
+          hotBasesProgressText.value = t('ppz.hot_bases.cancelled')
+        } else if (res.error) {
+          hotBasesError.value = res.error
+          hotBasesProgressText.value = ''
+        }
+      } catch (e) {
+        hotBasesError.value = e instanceof Error ? e.message : String(e)
+        hotBasesProgressText.value = ''
+      } finally {
+        hotBasesRunning.value = false
+      }
+    }
+
+    async function cancelHotBasesUpdate () {
+      await Host.hotBasesCancel()
+    }
+
     return {
       t,
       config,
@@ -165,7 +267,17 @@ export default defineComponent({
       poe2TradeWebs: computed(() => [
         { value: 'pathofexile2' as const, label: `pathofexile2.com${t('ppz.poe2_trade_web_default')}` },
         { value: 'pathofexile' as const, label: 'www.pathofexile.com' }
-      ])
+      ]),
+      showHotBases: computed(() => config.game === 'poe2'),
+      canUpdateHotBases: Host.canUpdateHotBases,
+      hotBasesInfo,
+      hotBasesRunning,
+      hotBasesProgressText,
+      hotBasesError,
+      hotBasesUpdatedLabel,
+      targetHotBasesLeague,
+      runHotBasesUpdate,
+      cancelHotBasesUpdate
     }
   }
 })
@@ -174,5 +286,14 @@ export default defineComponent({
 <style>
 .settings-panel .latency-input {
   flex: 0 0 64px !important;
+}
+.settings-panel .hot-bases-meta {
+  font-size: var(--fs-xs);
+  color: var(--ink-1);
+}
+.settings-panel .hot-bases-counts,
+.settings-panel .hot-bases-league-hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
 }
 </style>

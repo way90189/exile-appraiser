@@ -4,7 +4,7 @@
 # 實際上傳一律手動 `gh release create`,見 docs/release-flow.md。
 publish:
   - provider: github
-    owner: Hsiung-Shao
+    owner: way90189
     repo: exile-appraiser
 
 productName: "ExileAppraiser"

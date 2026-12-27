@@ -87,9 +87,14 @@ describe('PoE2 GitHub issue #150–#160', () => {
     expect(live).toHaveLength(1)
     expect(live[0].value).toEqual({ min: 3 })
     expect(live[0].filters.map((f: any) => f.id).sort()).toEqual(['explicit.stat_210067635', 'explicit.stat_2144192055', 'explicit.stat_3484657501', 'explicit.stat_53045048', 'explicit.stat_681332047', 'explicit.stat_809229260'])
-    // 偽屬性查法:三組都沒勾(disabled),交易站不算,照舊各自一組
+    // fork custom: 魔法裝備在 pseudo 預設也會勾選所有原始詞綴,因此同樣會合併成一組 count(min = 3);
+    // 手動全部取消勾選時,交易站不算,照舊各自一組
     const pseudo = requestOf(item, 'filters.preset_pseudo').query.stats
-    expect(pseudo.filter((g: any) => g.type === 'count')).toHaveLength(3)
+    expect(pseudo.filter((g: any) => g.type === 'count' && !g.disabled)).toHaveLength(1)
+    const presetPseudo = createPresets(item, opts).presets.find(p => p.id === 'filters.preset_pseudo')! as any
+    for (const s of presetPseudo.stats) s.disabled = true
+    const pseudoDisabled = (createTradeRequest(presetPseudo, item) as any).query.stats
+    expect(pseudoDisabled.filter((g: any) => g.type === 'count')).toHaveLength(3)
   })
 
   // 失敗代表:門檻只算多 id 群組 —— 交易站算的是全部啟用中的 count 群組(2026-12-18 實測:兩組多 id + 一組空詞綴 count → 400,
@@ -340,6 +345,40 @@ describe('PoE2 GitHub issue #184–#201(1.0.1.1)', () => {
     expect(unknownOf(item)).toEqual([])
     expect(requestOf(item).query).toMatchObject({ type: 'Holy Longsword' })
     expect(valuesSent(item)).toHaveProperty(['implicit.stat_824444452'])
+  })
+
+  it('繁中未鑑定（階級 2）全形括號可正確辨識為未鑑定、預設勾選未鑑定階級與魔法稀有度', () => {
+    const item = parse(`物品種類: 長鋒
+稀有度: 魔法
+艾古亞長矛
+--------
+物理傷害: 37 到 69
+暴擊率: 7.50%
+每秒攻擊次數: 1.55
+--------
+需求: 120 力量, 305 敏捷, 216 智慧
+--------
+物品等級: 82
+--------
+賦予技能: 長矛投擲
+--------
+{ 固定詞綴 }
+打擊會受到先祖強化，每 6 秒最多一次
+--------
+未鑑定（階級 2）
+`)
+    expect(item.isUnidentified).toBe(true)
+    expect(item.unidentifiedTier).toBe(2)
+    const { presets, active } = createPresets(item, opts)
+    const preset = presets.find(p => p.id === active)!
+    expect(preset.id).toBe('filters.preset_exact')
+    expect(preset.filters.rarity?.value).toBe('magic')
+    expect(preset.filters.itemLevel).toMatchObject({ value: 82, disabled: false })
+    expect(preset.filters.unidentifiedTier).toEqual({ value: 2, disabled: false })
+    const req = createTradeRequest(preset, item)
+    expect(req.query.type).toBe('Akoyan Spear')
+    expect(req.query.filters.misc_filters?.filters.unidentified_tier).toEqual({ min: 2 })
+    expect(req.query.filters.equipment_filters?.filters.pdps).toBeUndefined()
   })
 
   it.each([193, 194, 195, 197, 201, 203, 204])('#%i 破門者:認得出傳奇與底材', n => {

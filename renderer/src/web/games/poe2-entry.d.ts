@@ -118,6 +118,27 @@ export declare function browserDataSource (baseUrl: string): DataSource
 export declare function setTradeContextProvider (provider: () => TradeContext): void
 export declare function setHostOptionsProvider (next: (() => Partial<Poe2HostOptions>) | undefined): void
 export declare function setPriceSource (next: Poe2PriceSource | undefined): void
+export interface Poe2HotBasesData {
+  league: string
+  updatedAt: string
+  minExalted: number
+  minHighIlvl: number
+  minUniqueDivine: number
+  exaltedPerDivine: number
+  anyIlvl: string[]
+  highIlvl: string[]
+}
+export interface Poe2HotBasesInfo {
+  league: string
+  updatedAt: string
+  minHighIlvl: number
+  exaltedPerDivine: number
+  anyIlvlCount: number
+  highIlvlCount: number
+  source: 'builtin' | 'user'
+}
+export declare function setHotBasesOverride (data: Poe2HotBasesData | null): void
+export declare function getHotBasesInfo (): Poe2HotBasesInfo
 /** 查價結果懸停浮窗繁中資料:符合條件(國際服 + 介面繁中 + 浮窗非關閉)且還沒載時排到閒置載入;回傳是否排了新的載入 */
 export declare function scheduleDisplayZhPreload (realm: string, later?: (fn: () => void) => void): boolean
 /** 2026-10-15:懸浮選單限流狀態點(poe2/src/web/price-check/trade/common.ts tradeSession 的子集) */

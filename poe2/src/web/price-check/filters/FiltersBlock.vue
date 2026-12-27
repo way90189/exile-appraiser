@@ -429,18 +429,28 @@ export default defineComponent({
     const statsVisibility = shallowReactive({ disabled: false });
     const showHidden = shallowRef(false);
     const showFilterSources = shallowRef(false);
-    // exile-appraiser: 2026-10-16 原始詞綴卡預設收起、換物品回收起;機制開關讀寫設定
+    // exile-appraiser: 2026-10-16 原始詞綴卡預設收起、換物品回收起;fork custom:若有預設勾選的原始詞綴(如魔法裝)自動展開
     const rawCollapsed = shallowRef(true);
     const { show: showMechanism, setShow: setShowMechanism } =
       useShowMechanism();
+
+    const filteredStats = computed(() => {
+      if (showHidden.value) {
+        return props.stats.filter((s) => s.hidden);
+      } else {
+        return props.stats.filter((s) => !s.hidden);
+      }
+    });
+    const cards = computed(() => splitModCards(filteredStats.value));
 
     watch(
       () => props.item,
       () => {
         showHidden.value = false;
         statsVisibility.disabled = false;
-        rawCollapsed.value = true;
+        rawCollapsed.value = cards.value.raw.selected === 0;
       },
+      { immediate: true },
     );
 
     const showUnknownMods = computed(
@@ -498,14 +508,6 @@ export default defineComponent({
 
     const { t } = useI18n();
 
-    const filteredStats = computed(() => {
-      if (showHidden.value) {
-        return props.stats.filter((s) => s.hidden);
-      } else {
-        return props.stats.filter((s) => !s.hidden);
-      }
-    });
-    const cards = computed(() => splitModCards(filteredStats.value));
     const showMissingFracturedWarning = computed(() => {
       return (
         // is fractured

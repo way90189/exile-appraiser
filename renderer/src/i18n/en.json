@@ -2010,6 +2010,21 @@
       "peek": { "waypoint": "Waypoint", "boss": "Boss" },
       "show_area_level": "Show area level (PoE2 Acts 1–4 also show the suggested level)"
     },
-    "overlay_resize": "Drag to resize (double-click to reset)"
+    "overlay_resize": "Drag to resize (double-click to reset)",
+    "hot_bases": {
+      "title": "PoE 2 Hot Bases (Magic / Unique Chance Bases)",
+      "status": "Current list",
+      "source_builtin": "Built-in",
+      "source_user": "User updated",
+      "counts": "{unique} unique bases · {high} high-iLv (≥ {ilvl}) bases",
+      "updated_at": "Updated: {time} (1 div ≈ {rate} ex)",
+      "action": "Manual update",
+      "update_btn": "Update Hot Bases",
+      "updating": "Updating…",
+      "starting": "Connecting to pathofexile.com & poe.ninja…",
+      "cancelled": "Update cancelled",
+      "target_league": "Source: Intl {league}",
+      "note": "Manual trigger only (never runs automatically). Queries pathofexile.com Instant Buyout (collapsed by account) and poe.ninja rates; takes ~2–4 minutes due to trade API rate limits, then applies immediately and persists locally."
+    }
   }
 }

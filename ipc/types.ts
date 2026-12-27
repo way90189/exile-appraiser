@@ -810,6 +810,14 @@ export interface HostApi {
   perfRenderer?: (r: PerfRendererReport) => void
   /** B8:效能診斷開 / 關(main 廣播 `perf-state`;預覽端收不到) */
   onPerfState?: (cb: (e: PerfStateEvent) => void) => () => void
+  /** PoE 2 熱門基底:讀本機已存清單(不發網路請求);沒有檔案回 null */
+  hotBasesLoad?: () => Promise<HotBasesData | null>
+  /** PoE 2 熱門基底:僅由使用者手動點擊觸發更新(國際服 pathofexile.com + poe.ninja),完成後寫入 userData/hot-bases.json */
+  hotBasesUpdate?: (league: string) => Promise<HotBasesUpdateResult>
+  /** 取消進行中的手動更新 */
+  hotBasesCancel?: () => Promise<boolean>
+  onHotBasesProgress?: (cb: (p: HotBasesProgress) => void) => () => void
+  onHotBasesUpdated?: (cb: (data: HotBasesData) => void) => () => void
 }
 
 /**
@@ -882,3 +890,36 @@ export interface FilterSyncView {
 }
 
 export type FilterSyncActionResult = { ok: true, view: FilterSyncView } | { ok: false, error: string, view: FilterSyncView }
+
+/** PoE 2 熱門基底清單（普通裝 ≥100D 傳奇底材 + 魔法裝高物等熱門基底） */
+export interface HotBasesData {
+  league: string
+  updatedAt: string
+  minExalted: number
+  minHighIlvl: number
+  minUniqueDivine: number
+  exaltedPerDivine: number
+  anyIlvl: string[]
+  highIlvl: string[]
+  details?: {
+    anyIlvl?: Record<string, { unique: string, uniqueDiv: number, sampleEx: number, total: number }>
+    highIlvl?: Record<string, { category: string, samples: number, medianEx: number }>
+  }
+}
+
+export interface HotBasesProgress {
+  running: boolean
+  step: number
+  totalSteps: number
+  done?: number
+  total?: number
+  message: string
+  error?: string
+}
+
+export interface HotBasesUpdateResult {
+  ok: boolean
+  cancelled?: boolean
+  error?: string
+  data?: HotBasesData
+}

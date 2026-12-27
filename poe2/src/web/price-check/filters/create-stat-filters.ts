@@ -147,14 +147,23 @@ export function createExactStatFilters(
     if (item.category === ItemCategory.Tablet) {
       filter.disabled = false;
     } else if (filter.tag === FilterTag.Explicit) {
-      // exile-appraiser(WP-R):一般複製的褻瀆詞綴推定 Tier 視同遊戲給的 Tier(唯一時 info.tier 已填);
-      // 多個候選(tierCandidates)時取最差的那個 —— 全部候選都 ≤ T2 才預設勾選
-      filter.disabled = !filter.sources.some((source) => {
-        const { tier, tierCandidates } = source.modifier.info;
-        const effective =
-          tier ?? (tierCandidates?.length ? Math.max(...tierCandidates) : undefined);
-        return effective != null && effective <= 2;
-      });
+      // fork custom: 魔法裝備預設勾選所有原始詞綴
+      if (
+        item.rarity === ItemRarity.Magic &&
+        item.category !== ItemCategory.Map
+      ) {
+        filter.disabled = false;
+      } else {
+        // exile-appraiser(WP-R):一般複製的褻瀆詞綴推定 Tier 視同遊戲給的 Tier(唯一時 info.tier 已填);
+        // 多個候選(tierCandidates)時取最差的那個 —— 全部候選都 ≤ T2 才預設勾選
+        filter.disabled = !filter.sources.some((source) => {
+          const { tier, tierCandidates } = source.modifier.info;
+          const effective =
+            tier ??
+            (tierCandidates?.length ? Math.max(...tierCandidates) : undefined);
+          return effective != null && effective <= 2;
+        });
+      }
     } else if (filter.tag !== FilterTag.Property) {
       filter.disabled = false;
     }
@@ -733,12 +742,16 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
   const hasEmptyModifier = showHasEmptyModifier(ctx);
   if (hasEmptyModifier !== false) {
     const roll = hasEmptyModifier.counts[hasEmptyModifier.empty];
+    // fork custom: 魔法裝備若只有一詞,自動顯示並勾選空 1 詞
+    const enableMagicEmpty =
+      item.rarity === ItemRarity.Magic &&
+      hasEmptyModifier.counts[ItemHasEmptyModifier.Any] === 1;
     ctx.filters.push({
       tradeId: ["item.has_empty_modifier"],
       text: "# Empty Modifier",
       statRef: "# Empty Modifier",
-      disabled: true,
-      hidden: "filters.hide_empty_mod",
+      disabled: !enableMagicEmpty,
+      hidden: enableMagicEmpty ? undefined : "filters.hide_empty_mod",
       tag: FilterTag.Pseudo,
       sources: [],
       option: {
@@ -836,6 +849,26 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
     );
     if (countVisible <= 3) {
       enableAllFilters(ctx.filters);
+    }
+  }
+
+  // fork custom: 魔法裝備預設勾選所有原始詞綴(包含被偽屬性合計吃掉、列於「原始詞綴」卡的列)
+  if (
+    item.rarity === ItemRarity.Magic &&
+    item.category !== ItemCategory.Map &&
+    !item.isUnidentified &&
+    !item.isVeiled
+  ) {
+    for (const filter of ctx.filters) {
+      if (filter.hidden) continue;
+      if (
+        filter.tag === FilterTag.Explicit ||
+        filter.tag === FilterTag.Desecrated ||
+        filter.tag === FilterTag.Fractured ||
+        filter.tag === FilterTag.Crafted
+      ) {
+        filter.disabled = false;
+      }
     }
   }
 }
@@ -948,6 +981,33 @@ function showHasEmptyModifier(ctx: FiltersCreationContext):
       empty,
       counts,
     };
+  }
+
+  // fork custom: 一般 Ctrl+C 複製的魔法裝沒有前後綴標頭(generation 為空,total 為 0),
+  // 若解析到的隨機詞綴剛好只有 1 條且上限 > 1,仍補上「空 1 詞」(Any)
+  if (
+    item.rarity === ItemRarity.Magic &&
+    total === 0 &&
+    maxAmount[ItemHasEmptyModifier.Any] > 1
+  ) {
+    const explicitCount = item.newMods.filter(
+      (mod) =>
+        mod.info.type === ModifierType.Explicit ||
+        mod.info.type === ModifierType.Desecrated ||
+        mod.info.type === ModifierType.Fractured ||
+        mod.info.type === ModifierType.Crafted,
+    ).length;
+    if (explicitCount === 1) {
+      const emptyCount = maxAmount[ItemHasEmptyModifier.Any] - 1;
+      return {
+        empty: ItemHasEmptyModifier.Any,
+        counts: {
+          [ItemHasEmptyModifier.Any]: emptyCount,
+          [ItemHasEmptyModifier.Prefix]: 0,
+          [ItemHasEmptyModifier.Suffix]: 0,
+        },
+      };
+    }
   }
 
   return false;

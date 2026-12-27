@@ -12,7 +12,7 @@ import type { HostApi, ItemTextEvent, HostConfigForMain, FocusChangeEvent, Track
 import type { GuideLogEvent } from '../../../../core/src/campaign/todo'
 import type { ConfigChangedEvent, HotkeyRegistration, OcrAvailability, OcrInstallResult, OcrRegionPickTarget, RevealScanEvent, SettingsTabId, LegacySettingsTabId, UpdaterInfo } from '@ipc/types'
 import type { GamepadRecordEvent, LogEntry, LogSnapshot, PerfRendererReport, PerfState, PerfStateEvent, RuneshapeScanEvent, RuneshapeStats, RuneshapeUiState, ScanMaskReport, OverlayContentState, StashCursorEvent, StashDumpResult, StashScanEvent, StashStats } from '@ipc/types'
-import type { FilterSyncActionResult, FilterSyncView } from '@ipc/types'
+import type { FilterSyncActionResult, FilterSyncView, HotBasesData, HotBasesProgress, HotBasesUpdateResult } from '@ipc/types'
 import type { RegexBookmarkRunEvent, RegexPasteRequest, RegexPasteResult, RegexShareRequest } from '@ipc/types'
 import { shallowRef } from 'vue'
 import type { HttpFetch } from '@exile-appraiser/core/http'
@@ -146,6 +146,26 @@ class HostTransport {
   async ninjaCacheSave (game: GameId, league: string, contents: string): Promise<void> {
     if (window.host?.ninjaCacheSave) return window.host.ninjaCacheSave(game, league, contents)
     this.ninjaMemory.set(`${game}|${league}`, contents)
+  }
+
+  // ---- fork: PoE 2 熱門基底（僅手動觸發更新；本機存於 userData/hot-bases.json） ----
+  get canUpdateHotBases (): boolean { return typeof window.host?.hotBasesUpdate === 'function' }
+  async hotBasesLoad (): Promise<HotBasesData | null> {
+    if (!window.host?.hotBasesLoad) return null
+    try { return await window.host.hotBasesLoad() } catch { return null }
+  }
+  async hotBasesUpdate (league: string): Promise<HotBasesUpdateResult> {
+    if (!window.host?.hotBasesUpdate) return { ok: false, error: 'unsupported' }
+    return await window.host.hotBasesUpdate(league)
+  }
+  async hotBasesCancel (): Promise<boolean> {
+    return (await window.host?.hotBasesCancel?.()) === true
+  }
+  onHotBasesProgress (cb: (p: HotBasesProgress) => void): () => void {
+    return window.host?.onHotBasesProgress?.(cb) ?? (() => {})
+  }
+  onHotBasesUpdated (cb: (data: HotBasesData) => void): () => void {
+    return window.host?.onHotBasesUpdated?.(cb) ?? (() => {})
   }
 
   /** 送設定給 main,回傳熱鍵註冊結果;純瀏覽器沒有 main → `null`。 */

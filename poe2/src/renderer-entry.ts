@@ -10,6 +10,8 @@
 export { poe2Adapter, browserDataSource, setTradeContextProvider, setHostOptionsProvider } from './index'
 // exile-appraiser(第 24 步):查價面板「通貨價格區」—— renderer 注入 poe.ninja 價格源(web/background/Prices.ts)
 export { setPriceSource } from '@/web/background/Prices'
+// exile-appraiser fork: PoE2 熱門基底執行期覆寫（手動更新完成後立即熱套用）
+export { setHotBasesOverride, getHotBasesInfo, type HotBasesData, type HotBasesInfo } from '@/web/price-check/filters/hot-bases'
 // exile-appraiser(2026-10-15):查價結果懸停浮窗繁中資料在啟動後閒置時預先載入(第一次查價就能翻)
 export { scheduleDisplayZhPreload } from '@/web/price-check/trade/display-zh'
 // exile-appraiser(2026-10-15):懸浮選單標題列的限流狀態點讀 PoE2 交易站限流規則(renderer/src/web/overlay/FloatMenu.vue)

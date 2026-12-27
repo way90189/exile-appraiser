@@ -1998,6 +1998,21 @@
       "peek": { "waypoint": "有傳送點", "boss": "頭目" },
       "show_area_level": "顯示區域等級(PoE2 第 1–4 章另有建議等級)"
     },
-    "overlay_resize": "拖曳縮放(雙擊還原)"
+    "overlay_resize": "拖曳縮放(雙擊還原)",
+    "hot_bases": {
+      "title": "PoE 2 熱門基底（魔法裝／傳奇底材）",
+      "status": "目前清單",
+      "source_builtin": "內建",
+      "source_user": "已手動更新",
+      "counts": "傳奇底材 {unique} 種 · 物等 ≥ {ilvl} 熱門基底 {high} 種",
+      "updated_at": "更新時間：{time}（匯率 1 神聖 ≈ {rate} 崇高）",
+      "action": "手動更新",
+      "update_btn": "手動更新熱門基底",
+      "updating": "更新中…",
+      "starting": "準備連線國際服市集與 poe.ninja…",
+      "cancelled": "已取消更新",
+      "target_league": "來源：國際服 {league}",
+      "note": "僅在手動點擊時觸發（絕不自動更新）。依國際服 pathofexile.com 即刻購買（按帳號折疊）與 poe.ninja 匯率重新抓取，因需配合官方限流完整執行約 2–4 分鐘，完成後立即生效並儲存於本機設定資料夾。"
+    }
   }
 }

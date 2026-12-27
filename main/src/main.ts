@@ -14,8 +14,9 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
+import type { ClientLogStatus, ConfigChangedEvent, GameId, GuideLogReplay, GuideLogRequest, HostConfigForMain, HostFetchInit, HotBasesData, HotBasesUpdateResult, HotkeyRegistration, ItemTextEvent, PerfState, RegexPasteResult, RuneshapeUiState, SettingsTabId, TrackAreaOpts, WindowMode } from '@ipc/types'
 import { abortHostFetch, abortKeyOf, hostFetch, installCookiePatch } from './http'
+import { isAbortError, isValidHotBasesData, normalizeHotBasesLeague, runHotBasesUpdate } from './hot-bases-updater'
 import { Shortcuts, normalizeHotkey } from './Shortcuts'
 import { nextScanPaused, stashHotkeyAction } from './shortcut-actions'
 import { RegexPaster, regexToastMessage } from './regex-paste'
@@ -1449,6 +1450,12 @@ if (!skipStartup) app.whenReady().then(() => {
   })()
   let ninjaSaveChain: Promise<void> = Promise.resolve()
 
+  // fork: PoE 2 熱門基底（僅由使用者手動點擊更新，絕不自動觸發；本機存檔 userData/hot-bases.json）
+  const HOT_BASES_PATH = () => path.join(app.getPath('userData'), 'hot-bases.json')
+  let hotBasesAbort: AbortController | null = null
+  let hotBasesRunning: Promise<HotBasesUpdateResult> | null = null
+  app.on('will-quit', () => { hotBasesAbort?.abort() })
+
   // ---- PoE1 / PoE2 切換 ----
   // overlay:第一次 host-config 決定綁哪款遊戲(attachByTitle 一次);之後 game / 該遊戲標題 / overlayMode 變了 → 重新啟動。
   // window:沒有綁定,game 跟著 renderer 走,不重啟。
@@ -2100,6 +2107,66 @@ if (!skipStartup) app.whenReady().then(() => {
         const next = ninjaSaveChain.then(run, run)
         ninjaSaveChain = next.catch(() => {})
         return next
+      }
+    },
+    // fork: PoE 2 熱門基底 — 啟動只讀本機檔案(不發網路請求)；更新只能由使用者手動按鈕觸發
+    'hot-bases-load': {
+      kind: 'invoke',
+      fn: async (): Promise<HotBasesData | null> => {
+        try {
+          const raw = await fs.readFile(HOT_BASES_PATH(), 'utf8')
+          const parsed: unknown = JSON.parse(raw)
+          return isValidHotBasesData(parsed) ? parsed : null
+        } catch {
+          return null
+        }
+      }
+    },
+    'hot-bases-update': {
+      kind: 'invoke',
+      fn: async (_ctx, rawLeague: unknown): Promise<HotBasesUpdateResult> => {
+        if (hotBasesRunning) return await hotBasesRunning
+        const league = normalizeHotBasesLeague(rawLeague)
+        const ctrl = new AbortController()
+        hotBasesAbort = ctrl
+        console.log(`[hot-bases] 手動觸發更新 league="${league}"`)
+        const run = (async (): Promise<HotBasesUpdateResult> => {
+          try {
+            const data = await runHotBasesUpdate({
+              league,
+              http: (url, init) => hostFetch(url, { ...init, timeoutMs: 30_000 }),
+              signal: ctrl.signal,
+              onProgress: (p) => { send('hot-bases-progress', p) }
+            })
+            await writeFileAtomic(HOT_BASES_PATH(), JSON.stringify(data, null, 2) + '\n')
+            console.log(`[hot-bases] 更新完成 league="${data.league}" anyIlvl=${data.anyIlvl.length} highIlvl=${data.highIlvl.length}`)
+            send('hot-bases-updated', data)
+            return { ok: true, data }
+          } catch (e) {
+            if (ctrl.signal.aborted || isAbortError(e)) {
+              console.log('[hot-bases] 使用者取消更新')
+              send('hot-bases-progress', { running: false, step: 0, totalSteps: 4, message: '已取消更新' })
+              return { ok: false, cancelled: true }
+            }
+            const msg = e instanceof Error ? e.message : String(e)
+            console.warn(`[hot-bases] 更新失敗: ${msg}`)
+            send('hot-bases-progress', { running: false, step: 0, totalSteps: 4, message: '', error: msg })
+            return { ok: false, error: msg }
+          } finally {
+            if (hotBasesAbort === ctrl) hotBasesAbort = null
+            hotBasesRunning = null
+          }
+        })()
+        hotBasesRunning = run
+        return await run
+      }
+    },
+    'hot-bases-cancel': {
+      kind: 'invoke',
+      fn: (): boolean => {
+        if (!hotBasesAbort) return false
+        hotBasesAbort.abort()
+        return true
       }
     },
     'host-config': { kind: 'invoke', fn: onHostConfig },

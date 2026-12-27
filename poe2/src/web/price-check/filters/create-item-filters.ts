@@ -8,6 +8,7 @@ import { ARMOUR, GEM, WEAPON } from "@/parser/meta";
 // exile-appraiser: 2026-10-15 魔法 / 稀有底材預設查 type
 import { ACCESSORY } from "@/parser/meta";
 import { maxUsefulItemLevel } from "./common";
+import { isChanceUniqueBase, isHotMagicBase } from "./hot-bases";
 import { itemAllowsMechanism } from "./mechanism-toggle";
 import { rarityChoices } from "@exile-appraiser/core/games/rarity-choice";
 
@@ -212,7 +213,20 @@ export function createFilters(
     };
     if (item.category && CATEGORY_TO_TRADE_ID.has(item.category)) {
       let disabled = opts.exact;
-      if (item.category === ItemCategory.ClusterJewel) {
+      if (item.rarity === ItemRarity.Normal) {
+        // fork custom: 普通裝預設勾選基底
+        disabled = true;
+      } else if (
+        item.rarity === ItemRarity.Magic &&
+        !item.isUnidentified &&
+        (!opts.exact ||
+          item.category === ItemCategory.Flask ||
+          item.category === ItemCategory.Charm ||
+          item.category === ItemCategory.Relic)
+      ) {
+        // fork custom: 魔法裝備(非未鑑定)除珠寶外依熱門基底表決定（熱門基底選基底，非熱門基底與珠寶統一選物品類型）
+        disabled = isHotMagicBase(item);
+      } else if (item.category === ItemCategory.ClusterJewel) {
         disabled = true;
       } else if (
         item.category === ItemCategory.SanctumRelic ||
@@ -420,25 +434,48 @@ export function createFilters(
       item.category !== ItemCategory.MemoryLine &&
       item.info.refName !== "Expedition Logbook"
     ) {
+      // fork custom:
+      // 1. 普通裝的 ≥100D 傳奇機會石底材：不限制物品等級（disabled = true）
+      // 2. 其餘所有稀有度的護符與藥劑：僅物等 >= 81 預設勾選
+      // 3. 其餘普通裝與魔法裝備：預設勾選物品等級
+      const isChanceNormal = isChanceUniqueBase(item);
+      const isFlaskOrCharm =
+        item.category === ItemCategory.Flask ||
+        item.category === ItemCategory.Charm;
+      const enableIlvlByRarity =
+        item.rarity === ItemRarity.Normal || item.rarity === ItemRarity.Magic;
       if (item.category === ItemCategory.ClusterJewel) {
         filters.itemLevel = {
           value: floorToBracket(item.itemLevel, [1, 50, 68, 75, 84]),
           max: ceilToBracket(item.itemLevel, [100, 74, 67, 49]),
-          disabled: !opts.exact,
+          disabled: !opts.exact && !enableIlvlByRarity,
         };
       } else {
         // exile-appraiser: 直接用物品的等級(使用者 2026-12-23 裁定,GitHub issue #177;上游以 maxUsefulItemLevel 封頂,82 等的長杖顯示成 81)
         filters.itemLevel = {
           value: item.itemLevel,
-          disabled:
-            !opts.exact ||
-            item.category === ItemCategory.Flask ||
-            item.category === ItemCategory.Charm,
+          disabled: isChanceNormal
+            ? true
+            : isFlaskOrCharm
+              ? item.itemLevel < 81
+              : enableIlvlByRarity
+                ? false
+                : !opts.exact,
         };
       }
     }
 
     if (item.rarity === ItemRarity.Unique) {
+      // fork custom: 傳奇護符與藥劑也依「所有稀有度只勾物等 81 以上」規則處理
+      if (
+        item.category === ItemCategory.Flask ||
+        item.category === ItemCategory.Charm
+      ) {
+        filters.itemLevel = {
+          value: item.itemLevel,
+          disabled: item.itemLevel < 81,
+        };
+      }
       if (item.isUnidentified && item.info.refName === "Watcher's Eye") {
         filters.itemLevel = {
           value: item.itemLevel,
@@ -476,9 +513,10 @@ export function createFilters(
 
   if (item.isUnidentified) {
     if (item.unidentifiedTier) {
+      // fork custom: 所有未鑑定階級（含階級 1–5）皆預設勾選
       filters.unidentifiedTier = {
         value: item.unidentifiedTier,
-        disabled: item.unidentifiedTier < 5,
+        disabled: false,
       };
     } else {
       filters.unidentified = {

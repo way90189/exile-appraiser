@@ -1,0 +1,94 @@
+{
+  "league": "Conquerors of Wraeclast",
+  "updatedAt": "2026-12-27T03:15:00.000Z",
+  "minExalted": 1,
+  "minHighIlvl": 81,
+  "minUniqueDivine": 100,
+  "exaltedPerDivine": 374.8,
+  "anyIlvl": [
+    "Golden Charm",
+    "Heavy Belt",
+    "Silk Robe",
+    "Utility Belt"
+  ],
+  "highIlvl": [
+    "Amethyst Ring",
+    "Ancestral Tiara",
+    "Attuned Wand",
+    "Breach Ring",
+    "Broadhead Quiver",
+    "Chiming Staff",
+    "Dualstring Bow",
+    "Dueling Wand",
+    "Gemini Bow",
+    "Gemini Crossbow",
+    "Gold Amulet",
+    "Golden Charm",
+    "Heavy Belt",
+    "Intricate Gloves",
+    "Kamasan Tiara",
+    "Luxurious Slippers",
+    "Obliterator Bow",
+    "Omen Sceptre",
+    "Primed Quiver",
+    "Prismatic Ring",
+    "Rattling Sceptre",
+    "Refined Breach Ring",
+    "Ruby Ring",
+    "Sacred Focus",
+    "Sanctified Staff",
+    "Sapphire Ring",
+    "Seaglass Spear",
+    "Shrine Sceptre",
+    "Siege Crossbow",
+    "Silk Robe",
+    "Siphoning Wand",
+    "Sirenscale Gloves",
+    "Sleek Jacket",
+    "Slicing Quarterstaff",
+    "Solar Amulet",
+    "Stellar Amulet",
+    "Stoic Sceptre",
+    "Striking Quarterstaff",
+    "Tasalian Focus",
+    "Tonal Focus",
+    "Topaz Ring",
+    "Ultimate Life Flask",
+    "Ultimate Mana Flask",
+    "Utility Belt",
+    "Vile Robe",
+    "Viper Cap",
+    "Visceral Quiver",
+    "Volant Quiver",
+    "Volatile Wand",
+    "Warmonger Bow"
+  ],
+  "details": {
+    "anyIlvl": {
+      "Golden Charm": {
+        "unique": "Rite of Passage",
+        "uniqueDiv": 163,
+        "sampleEx": 5,
+        "total": 849
+      },
+      "Heavy Belt": {
+        "unique": "Headhunter",
+        "uniqueDiv": 288,
+        "sampleEx": 26.8,
+        "total": 10000
+      },
+      "Silk Robe": {
+        "unique": "Temporalis",
+        "uniqueDiv": 2627,
+        "sampleEx": 374.8,
+        "total": 62
+      },
+      "Utility Belt": {
+        "unique": "Mageblood",
+        "uniqueDiv": 454,
+        "sampleEx": 13.4,
+        "total": 10000
+      }
+    }
+  }
+}
